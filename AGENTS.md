@@ -60,12 +60,14 @@ src/
   - best scores: `mathpractice.best.v4`
   - settings: `mathpractice.config.v3`
   - user profiles: `mathpractice.profiles.v1`
+  - last selected profile: `mathpractice.profile.v1`
 
   If you change a persisted shape, bump its version key and handle the old one.
 - **Profiles**: built-ins are JSON (`src/profiles.json`); user profiles are
-  saved in `localStorage`. See the `math-profiles` skill
-  (`.pi/skills/math-profiles/SKILL.md`) for the schema, rules, and validation
-  script before editing profiles.
+  saved in `localStorage`. The active profile can be set with `?profile=<name|id>`
+  and otherwise falls back to the last selected profile. See the `math-profiles`
+  skill (`.pi/skills/math-profiles/SKILL.md`) for the schema, rules, and
+  validation script before editing profiles.
 
 ## UI conventions
 

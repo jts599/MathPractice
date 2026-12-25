@@ -1,10 +1,10 @@
 # Math Practice
 
 A client-only, mobile-friendly web app for drilling middle-school arithmetic.
-Built with **React + Vite** and **Material UI**. Students race a **60-second
-timer** and try to solve as many problems as they can. Problems are generated
-endlessly; a new problem appears only after the current one is answered
-**correctly**.
+Built with **React + Vite** and **Material UI**. Students race a **per-round
+timer** (default 60s, adjustable 15–300s) and try to solve as many problems as
+they can. Problems are generated endlessly; a new problem appears only after
+the current one is answered **correctly**.
 
 Settings live behind a gear icon in the top-right app bar (a slide-in drawer).
 The start screen shows the **selected profile** name (or **Custom**), not the raw
@@ -45,9 +45,18 @@ A *profile* is just a named set of settings. The app supports two kinds:
 - **User profiles** — created from the drawer via **Save current as profile**,
   stored in `localStorage`, and can be updated or deleted.
 
-In the drawer, **Load profile** opens a menu of built-in and saved profiles.
-Selecting one applies its settings; any manual tweak switches the selection to
-**Custom**. The start screen shows the selected profile name (or **Custom**).
+The current profile is shown in a **Profile** dropdown on the start screen and
+in the settings drawer. Selecting a profile applies its settings; any manual
+tweak switches the selection to **Custom**.
+
+The profile can also be set from a URL parameter, which is handy for sharing a
+link to a class (matches by name or id, case-insensitive):
+
+- `?profile=8C`
+- `?profile=class-8c`
+
+On load the app uses, in order: the `?profile=` parameter, then the last profile
+the user selected, then their persisted settings. An invalid value is ignored.
 
 ```json
 {

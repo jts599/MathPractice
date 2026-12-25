@@ -33,12 +33,16 @@ import {
 import {
   findMatchingProfile,
   findProfileById,
+  loadLastProfileId,
   loadUserProfiles,
   newProfileId,
+  resolveProfileRef,
+  saveLastProfileId,
   saveUserProfiles,
   type Profile,
 } from './lib/profiles';
 import { NumberDisplay } from './components/NumberDisplay';
+import { ProfileSelect } from './components/ProfileSelect';
 import { SettingsDrawer } from './components/SettingsDrawer';
 
 type Phase = 'setup' | 'playing' | 'done';
@@ -86,8 +90,51 @@ function initialSettings(): GameConfig {
   };
 }
 
+interface InitialState {
+  settings: GameConfig;
+  activeProfileId: string | null;
+  userProfiles: Profile[];
+}
+
+/**
+ * Profile precedence on load: `?profile=` URL parameter, then the last profile
+ * the user selected, then their persisted settings.
+ */
+function resolveInitialState(): InitialState {
+  const userProfiles = loadUserProfiles();
+
+  const requested = new URLSearchParams(window.location.search).get('profile');
+  if (requested) {
+    const profile = resolveProfileRef(requested, userProfiles);
+    if (profile) {
+      return {
+        settings: { ...profile.config },
+        activeProfileId: profile.id,
+        userProfiles,
+      };
+    }
+  }
+
+  const lastId = loadLastProfileId();
+  if (lastId) {
+    const profile = findProfileById(lastId, userProfiles);
+    if (profile) {
+      return {
+        settings: { ...profile.config },
+        activeProfileId: profile.id,
+        userProfiles,
+      };
+    }
+  }
+
+  const stored = initialSettings();
+  const match = findMatchingProfile(stored, userProfiles);
+  return { settings: stored, activeProfileId: match?.id ?? null, userProfiles };
+}
+
 export default function App() {
-  const [settings, setSettings] = useState<GameConfig>(initialSettings);
+  const [initial] = useState(resolveInitialState);
+  const [settings, setSettings] = useState<GameConfig>(initial.settings);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [phase, setPhase] = useState<Phase>('setup');
@@ -101,11 +148,10 @@ export default function App() {
   const [bestScores, setBestScores] = useState<Record<string, number>>(() =>
     loadBestScores(),
   );
-  const [userProfiles, setUserProfiles] = useState<Profile[]>(loadUserProfiles);
-  const [activeProfileId, setActiveProfileId] = useState<string | null>(() => {
-    const match = findMatchingProfile(initialSettings(), loadUserProfiles());
-    return match?.id ?? null;
-  });
+  const [userProfiles, setUserProfiles] = useState<Profile[]>(initial.userProfiles);
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(
+    initial.activeProfileId,
+  );
 
   const inputRef = useRef<HTMLInputElement>(null);
   const flashTimer = useRef<number | undefined>(undefined);
@@ -118,6 +164,11 @@ export default function App() {
   useEffect(() => {
     saveConfig(settings);
   }, [settings]);
+
+  // Remember the last selected profile (null = custom settings).
+  useEffect(() => {
+    saveLastProfileId(activeProfileId);
+  }, [activeProfileId]);
 
   const flashFeedback = (kind: Flash) => {
     setFlash(kind);
@@ -301,29 +352,26 @@ export default function App() {
                 Ready to practice?
               </Typography>
               <Typography color="text.secondary">
-                How many problems can you solve in one minute?
+                Solve as many problems as you can before time runs out.
               </Typography>
             </Stack>
 
-            <Stack spacing={0.5} alignItems="center">
-              <Typography variant="overline" color="text.secondary">
-                Profile
+            <Stack
+              spacing={1}
+              alignItems="center"
+              sx={{ width: '100%', maxWidth: 280 }}
+            >
+              <ProfileSelect
+                profileName={profileName}
+                activeProfileId={activeProfileId}
+                userProfiles={userProfiles}
+                onLoadProfile={handleLoadProfile}
+                size="medium"
+              />
+              <Typography variant="body2" color="text.secondary">
+                Best: {best}
               </Typography>
-              <Typography variant="h6">{profileName}</Typography>
             </Stack>
-
-            <Paper variant="outlined" sx={{ px: 4, py: 1.5, borderRadius: 3 }}>
-              <Typography
-                variant="overline"
-                color="text.secondary"
-                display="block"
-              >
-                Best
-              </Typography>
-              <Typography variant="h5" fontWeight={800}>
-                {best}
-              </Typography>
-            </Paper>
 
             <Button
               variant="contained"
@@ -331,7 +379,7 @@ export default function App() {
               onClick={start}
               sx={{ px: 6, py: 1.5, borderRadius: 3, fontSize: '1.05rem' }}
             >
-              Start 60-second round
+              Start {settings.timeLimit}-second round
             </Button>
           </Stack>
         )}

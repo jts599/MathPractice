@@ -105,3 +105,42 @@ export function newProfileId(): string {
   }
   return `p-${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
 }
+
+const LAST_PROFILE_KEY = 'mathpractice.profile.v1';
+
+/** Id of the profile the user last selected, if any. */
+export function loadLastProfileId(): string | null {
+  try {
+    return localStorage.getItem(LAST_PROFILE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastProfileId(id: string | null): void {
+  try {
+    if (id) localStorage.setItem(LAST_PROFILE_KEY, id);
+    else localStorage.removeItem(LAST_PROFILE_KEY);
+  } catch {
+    /* ignore quota / privacy-mode errors */
+  }
+}
+
+/**
+ * Resolve a profile reference from a URL parameter to a profile. Matches a
+ * profile id or name, case-insensitively (e.g. `8c`, `8C`, `class-8c`).
+ */
+export function resolveProfileRef(
+  ref: string,
+  userProfiles: Profile[],
+): Profile | null {
+  const target = ref.trim().toLowerCase();
+  if (!target) return null;
+  return (
+    allProfiles(userProfiles).find(
+      (profile) =>
+        profile.id.toLowerCase() === target ||
+        profile.name.toLowerCase() === target,
+    ) ?? null
+  );
+}
