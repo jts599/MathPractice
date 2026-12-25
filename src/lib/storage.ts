@@ -1,16 +1,24 @@
-import type { NumberType, OperationChoice } from './generator';
+import type { Category, Operation } from './generator';
 
 export interface GameConfig {
-  numberType: NumberType;
+  category: Category;
+  /** Sign setting; only meaningful for the decimal/fraction categories. */
   allowNegatives: boolean;
-  opChoice: OperationChoice;
+  operations: Operation[];
 }
 
-const BEST_KEY = 'mathpractice.best.v1';
-const CONFIG_KEY = 'mathpractice.config.v1';
+const BEST_KEY = 'mathpractice.best.v2';
+const CONFIG_KEY = 'mathpractice.config.v2';
 
 export function configKey(config: GameConfig): string {
-  return `${config.numberType}|${config.allowNegatives ? 'int' : 'whole'}|${config.opChoice}`;
+  const effectiveSign =
+    config.category === 'whole'
+      ? false
+      : config.category === 'integer'
+        ? true
+        : config.allowNegatives;
+  const ops = [...config.operations].sort().join(',');
+  return `${config.category}|${effectiveSign ? 'neg' : 'pos'}|${ops}`;
 }
 
 export function loadBestScores(): Record<string, number> {

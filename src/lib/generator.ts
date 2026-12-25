@@ -14,9 +14,15 @@ import {
   type Rational,
 } from './rational';
 
-export type NumberType = 'integer' | 'decimal' | 'mixed';
+/** The arithmetic domain a problem is generated in. */
+export type NumberType = 'integer' | 'decimal' | 'fraction';
+
+/** Top-level choice shown to the student. */
+export type Category = 'whole' | 'integer' | 'decimal' | 'fraction';
+
 export type Operation = 'add' | 'sub' | 'mul' | 'div';
-export type OperationChoice = Operation | 'mixed';
+
+export const ALL_OPERATIONS: Operation[] = ['add', 'sub', 'mul', 'div'];
 
 export interface FractionParts {
   whole: bigint;
@@ -30,7 +36,7 @@ export interface Operand {
   kind: NumberType;
   /** Display text for integer/decimal operands. */
   text: string;
-  /** Structured parts for mixed-number display. */
+  /** Structured parts for fraction display. */
   frac?: FractionParts;
 }
 
@@ -54,11 +60,8 @@ const ADD_SUB_MAX = 20;
 const MUL_MAX = 12;
 const DIV_QUOTIENT_MAX = 12;
 
-export function pickOperation(choiceMade: OperationChoice): Operation {
-  if (choiceMade === 'mixed') {
-    return choice<Operation>(['add', 'sub', 'mul', 'div']);
-  }
-  return choiceMade;
+export function pickOperation(operations: readonly Operation[]): Operation {
+  return choice(operations);
 }
 
 function applyOp(a: Rational, b: Rational, op: Operation): Rational {
@@ -230,10 +233,10 @@ function genDecimal(allowNegatives: boolean, op: Operation): Problem {
 }
 
 /* ------------------------------------------------------------------ */
-/* Mixed numbers                                                       */
+/* Fractions & mixed numbers (never improper as an operand)            */
 /* ------------------------------------------------------------------ */
 
-function makeMixed(maxWhole: number, denChoices: readonly number[]): Operand {
+function makeFraction(maxWhole: number, denChoices: readonly number[]): Operand {
   const den = BigInt(choice(denChoices));
   const denNumber = Number(den);
   let num = BigInt(randInt(1, Math.max(1, denNumber - 1)));
@@ -244,7 +247,7 @@ function makeMixed(maxWhole: number, denChoices: readonly number[]): Operand {
   const value = rat(whole * den + num, den);
   return {
     value,
-    kind: 'mixed',
+    kind: 'fraction',
     text: '',
     frac: { whole, num, den, negative: false },
   };
@@ -261,7 +264,7 @@ function divisorsOf(n: number): number[] {
 const ADD_SUB_BASES = [2, 3, 4, 5, 6, 8, 10, 12];
 const MUL_DIV_DENOMS = [2, 3, 4, 5, 6];
 
-function genMixed(allowNegatives: boolean, op: Operation): Problem {
+function genFraction(allowNegatives: boolean, op: Operation): Problem {
   let a: Operand;
   let b: Operand;
 
@@ -269,11 +272,11 @@ function genMixed(allowNegatives: boolean, op: Operation): Problem {
     // Share a common base so the LCM (and the mental arithmetic) stays small.
     const base = choice(ADD_SUB_BASES);
     const divisors = divisorsOf(base);
-    a = makeMixed(3, divisors);
-    b = makeMixed(3, divisors);
+    a = makeFraction(3, divisors);
+    b = makeFraction(3, divisors);
   } else {
-    a = makeMixed(3, MUL_DIV_DENOMS);
-    b = makeMixed(3, MUL_DIV_DENOMS);
+    a = makeFraction(3, MUL_DIV_DENOMS);
+    b = makeFraction(3, MUL_DIV_DENOMS);
   }
 
   if (op === 'sub' && !allowNegatives && cmp(a.value, b.value) < 0) {
@@ -292,16 +295,16 @@ function genMixed(allowNegatives: boolean, op: Operation): Problem {
 export function generateProblem(
   numberType: NumberType,
   allowNegatives: boolean,
-  opChoice: OperationChoice,
+  operations: readonly Operation[],
 ): Problem {
-  const op = pickOperation(opChoice);
+  const op = pickOperation(operations);
   switch (numberType) {
     case 'integer':
       return genInteger(allowNegatives, op);
     case 'decimal':
       return genDecimal(allowNegatives, op);
-    case 'mixed':
-      return genMixed(allowNegatives, op);
+    case 'fraction':
+      return genFraction(allowNegatives, op);
   }
 }
 

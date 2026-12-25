@@ -1,13 +1,13 @@
 import type { Operand } from '../lib/generator';
 
-/** Renders an integer/decimal/mixed-number operand in a readable form. */
+/** Renders an integer/decimal/fraction operand in a readable form. */
 export function NumberDisplay({ operand }: { operand: Operand }) {
   const { frac } = operand;
 
-  if (operand.kind === 'mixed' && frac) {
+  if (operand.kind === 'fraction' && frac) {
     const isNegative = frac.negative && (frac.whole !== 0n || frac.num !== 0n);
     return (
-      <span className="number number--mixed">
+      <span className="number number--fraction">
         {isNegative && <span className="number__sign">{'\u2212'}</span>}
         {frac.whole > 0n && (
           <span className="number__whole">{frac.whole.toString()}</span>

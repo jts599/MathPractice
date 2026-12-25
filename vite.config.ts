@@ -6,4 +6,12 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: './',
   plugins: [react()],
+  server: {
+    watch: {
+      // The project may live on a Windows drive under WSL, where inotify
+      // events are unreliable; polling guarantees edits trigger HMR.
+      usePolling: true,
+      interval: 300,
+    },
+  },
 });

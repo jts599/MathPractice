@@ -164,10 +164,22 @@ body {
   width: 100%;
 }
 
+.field__hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
 .best {
   text-align: center;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 /* Heads-up display while playing */
@@ -371,6 +383,18 @@ body {
   margin: 0;
   font-weight: 700;
   color: var(--accent);
+}
+
+/* Four category options: 2x2 on phones, one row on wider screens. */
+.segmented--grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media (min-width: 480px) {
+  .segmented--grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

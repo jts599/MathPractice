@@ -7,13 +7,17 @@ current one is answered **correctly**.
 
 ## Features
 
-- **Number types**: whole numbers / integers, decimals, or mixed numbers.
-- **Sign toggle**: whole numbers (non-negative) vs integers (allow negatives).
-- **Operation**: mixed, `+`, `−`, `×`, or `÷`.
+- **Number category** (pick one): **Whole**, **Integer**, **Decimal**, or **Fraction**.
+- **Sign** toggle (Decimal/Fraction only): **Positive only** vs. **Positive &
+  negative**. Whole/Integer fix the sign at the top level.
+- **Operations** (multi-select): `+`, `−`, `×`, and/or `÷` — no "all" option;
+  at least one stays selected.
 - Decimals use a random 1–3 decimal places; division/multiplication answers are
   constrained to terminate so they can always be typed.
-- Free-text entry. **Fraction answers must be in simplest form** (`2 1/2` or
-  `5/2` both accepted).
+- Free-text entry. Fraction answers must be in **simplest form**; improper
+  fractions (`5/2`), mixed numbers (`2 1/2`), proper fractions, and integers are
+  all accepted. Problems never *show* improper fractions — operands are proper
+  fractions or mixed numbers (mixed is optional).
 - Correct answer advances; wrong answer keeps the same problem and clears the
   input. Feedback is simply right/wrong.
 - Best score per settings saved in `localStorage`, along with your last used

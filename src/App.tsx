@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  ALL_OPERATIONS,
   generateProblem,
   OPERATION_SYMBOL,
+  type Category,
   type NumberType,
-  type OperationChoice,
+  type Operation,
   type Problem,
 } from './lib/generator';
 import { answerPlaceholder, isCorrect } from './lib/answer';
@@ -23,19 +25,34 @@ const ROUND_SECONDS = 60;
 type Phase = 'setup' | 'playing' | 'done';
 type Flash = 'correct' | 'wrong' | null;
 
-const NUMBER_TYPES: { value: NumberType; label: string }[] = [
-  { value: 'integer', label: 'Whole / integer' },
-  { value: 'decimal', label: 'Decimals' },
-  { value: 'mixed', label: 'Mixed numbers' },
+const CATEGORIES: { value: Category; label: string }[] = [
+  { value: 'whole', label: 'Whole' },
+  { value: 'integer', label: 'Integer' },
+  { value: 'decimal', label: 'Decimal' },
+  { value: 'fraction', label: 'Fraction' },
 ];
 
-const OPERATION_CHOICES: { value: OperationChoice; label: string }[] = [
-  { value: 'mixed', label: 'Mixed' },
-  { value: 'add', label: '+' },
-  { value: 'sub', label: '\u2212' },
-  { value: 'mul', label: '\u00d7' },
-  { value: 'div', label: '\u00f7' },
-];
+interface ActiveType {
+  numberType: NumberType;
+  allowNegatives: boolean;
+}
+
+/** Map the top-level category (plus the sign setting) to a generator mode. */
+function resolveCategory(
+  category: Category,
+  signAllowsNegatives: boolean,
+): ActiveType {
+  switch (category) {
+    case 'whole':
+      return { numberType: 'integer', allowNegatives: false };
+    case 'integer':
+      return { numberType: 'integer', allowNegatives: true };
+    case 'decimal':
+      return { numberType: 'decimal', allowNegatives: signAllowsNegatives };
+    case 'fraction':
+      return { numberType: 'fraction', allowNegatives: signAllowsNegatives };
+  }
+}
 
 interface RoundResult {
   score: number;
@@ -45,17 +62,17 @@ interface RoundResult {
 
 export default function App() {
   const stored = loadConfig();
+  const storedOperations =
+    stored?.operations && stored.operations.length > 0
+      ? stored.operations
+      : ALL_OPERATIONS;
 
   const [phase, setPhase] = useState<Phase>('setup');
-  const [numberType, setNumberType] = useState<NumberType>(
-    stored?.numberType ?? 'integer',
-  );
-  const [allowNegatives, setAllowNegatives] = useState(
+  const [category, setCategory] = useState<Category>(stored?.category ?? 'whole');
+  const [signAllowsNegatives, setSignAllowsNegatives] = useState(
     stored?.allowNegatives ?? false,
   );
-  const [opChoice, setOpChoice] = useState<OperationChoice>(
-    stored?.opChoice ?? 'mixed',
-  );
+  const [operations, setOperations] = useState<Operation[]>(storedOperations);
 
   const [problem, setProblem] = useState<Problem | null>(null);
   const [input, setInput] = useState('');
@@ -70,14 +87,24 @@ export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
   const flashTimer = useRef<number | undefined>(undefined);
 
-  const config: GameConfig = { numberType, allowNegatives, opChoice };
+  const config: GameConfig = {
+    category,
+    allowNegatives: signAllowsNegatives,
+    operations,
+  };
   const currentKey = configKey(config);
   const best = bestScores[currentKey] ?? 0;
 
+  const { numberType, allowNegatives } = resolveCategory(
+    category,
+    signAllowsNegatives,
+  );
+  const showsSignToggle = category === 'decimal' || category === 'fraction';
+
   // Remember the student's preferred settings between visits.
   useEffect(() => {
-    saveConfig({ numberType, allowNegatives, opChoice });
-  }, [numberType, allowNegatives, opChoice]);
+    saveConfig({ category, allowNegatives: signAllowsNegatives, operations });
+  }, [category, signAllowsNegatives, operations]);
 
   const flashFeedback = (kind: Flash) => {
     setFlash(kind);
@@ -87,15 +114,25 @@ export default function App() {
 
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
+  const toggleOperation = (op: Operation) => {
+    setOperations((prev) => {
+      if (prev.includes(op)) {
+        // Keep at least one operation selected.
+        return prev.length === 1 ? prev : prev.filter((item) => item !== op);
+      }
+      return [...prev, op];
+    });
+  };
+
   const start = useCallback(() => {
     setScore(0);
     setTimeLeft(ROUND_SECONDS);
     setFlash(null);
     setResult(null);
-    setProblem(generateProblem(numberType, allowNegatives, opChoice));
+    setProblem(generateProblem(numberType, allowNegatives, operations));
     setInput('');
     setPhase('playing');
-  }, [numberType, allowNegatives, opChoice]);
+  }, [numberType, allowNegatives, operations]);
 
   const finish = useCallback(() => {
     setPhase('done');
@@ -134,7 +171,7 @@ export default function App() {
     if (isCorrect(problem, numberType, input)) {
       setScore((s) => s + 1);
       flashFeedback('correct');
-      setProblem(generateProblem(numberType, allowNegatives, opChoice));
+      setProblem(generateProblem(numberType, allowNegatives, operations));
       setInput('');
     } else {
       flashFeedback('wrong');
@@ -165,13 +202,13 @@ export default function App() {
         <section className="card">
           <div className="field">
             <span className="field__label">Numbers</span>
-            <div className="segmented">
-              {NUMBER_TYPES.map((option) => (
+            <div className="segmented segmented--grid">
+              {CATEGORIES.map((option) => (
                 <button
                   key={option.value}
                   type="button"
-                  className={numberType === option.value ? 'active' : ''}
-                  onClick={() => setNumberType(option.value)}
+                  className={category === option.value ? 'active' : ''}
+                  onClick={() => setCategory(option.value)}
                 >
                   {option.label}
                 </button>
@@ -179,45 +216,53 @@ export default function App() {
             </div>
           </div>
 
-          <div className="field">
-            <span className="field__label">Sign</span>
-            <div className="segmented">
-              <button
-                type="button"
-                className={!allowNegatives ? 'active' : ''}
-                onClick={() => setAllowNegatives(false)}
-              >
-                Whole numbers
-              </button>
-              <button
-                type="button"
-                className={allowNegatives ? 'active' : ''}
-                onClick={() => setAllowNegatives(true)}
-              >
-                Integers (&minus;)
-              </button>
+          {showsSignToggle && (
+            <div className="field">
+              <span className="field__label">Sign</span>
+              <div className="segmented">
+                <button
+                  type="button"
+                  className={!signAllowsNegatives ? 'active' : ''}
+                  onClick={() => setSignAllowsNegatives(false)}
+                >
+                  Positive only
+                </button>
+                <button
+                  type="button"
+                  className={signAllowsNegatives ? 'active' : ''}
+                  onClick={() => setSignAllowsNegatives(true)}
+                >
+                  Positive &amp; negative
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="field">
-            <span className="field__label">Operation</span>
+            <span className="field__label">Operations</span>
             <div className="segmented">
-              {OPERATION_CHOICES.map((option) => (
+              {ALL_OPERATIONS.map((option) => (
                 <button
-                  key={option.value}
+                  key={option}
                   type="button"
-                  className={opChoice === option.value ? 'active' : ''}
-                  onClick={() => setOpChoice(option.value)}
+                  aria-pressed={operations.includes(option)}
+                  className={operations.includes(option) ? 'active' : ''}
+                  onClick={() => toggleOperation(option)}
                 >
-                  {option.label}
+                  {OPERATION_SYMBOL[option]}
                 </button>
               ))}
             </div>
+            <span className="field__hint">Pick one or more.</span>
           </div>
 
           <div className="best">Best for these settings: {best} solved</div>
 
-          <button type="button" className="btn btn--primary btn--block" onClick={start}>
+          <button
+            type="button"
+            className="btn btn--primary btn--block"
+            onClick={start}
+          >
             Start 60-second round
           </button>
         </section>
@@ -279,6 +324,13 @@ export default function App() {
                 {flash === 'correct' && '\u2713 Correct'}
                 {flash === 'wrong' && '\u2717 Try again'}
               </div>
+
+              {numberType === 'fraction' && (
+                <p className="hint">
+                  Answers in simplest form &middot; improper or mixed fraction both
+                  OK
+                </p>
+              )}
             </section>
           )}
 
@@ -296,7 +348,11 @@ export default function App() {
           <p className="best-line">
             {result.isNewBest ? 'New best!' : `Best: ${result.best}`}
           </p>
-          <button type="button" className="btn btn--primary btn--block" onClick={start}>
+          <button
+            type="button"
+            className="btn btn--primary btn--block"
+            onClick={start}
+          >
             Go again
           </button>
           <button

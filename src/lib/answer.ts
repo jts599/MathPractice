@@ -16,7 +16,7 @@ interface Parsed {
 
 const INTEGER_RE = /^[+-]?\d+$/;
 const MIXED_RE = /^(-?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/;
-const IMPROPER_RE = /^(-?\d+)\s*\/\s*(\d+)$/;
+const FRACTION_RE = /^(-?\d+)\s*\/\s*(\d+)$/;
 
 function parseInteger(input: string): Rational | null {
   const s = input.trim();
@@ -24,6 +24,10 @@ function parseInteger(input: string): Rational | null {
   return rat(BigInt(s));
 }
 
+/**
+ * Fraction answers must be in simplest form. Proper fractions, improper
+ * fractions (`5/2`), mixed numbers (`2 1/2`), and integers are all accepted.
+ */
 function parseFraction(input: string): Parsed | null {
   const s = input.trim().replace(/\s+/g, ' ');
 
@@ -40,10 +44,10 @@ function parseFraction(input: string): Parsed | null {
     return { value, simplest };
   }
 
-  const improper = s.match(IMPROPER_RE);
-  if (improper) {
-    const num = BigInt(improper[1]);
-    const den = BigInt(improper[2]);
+  const fraction = s.match(FRACTION_RE);
+  if (fraction) {
+    const num = BigInt(fraction[1]);
+    const den = BigInt(fraction[2]);
     if (den === 0n) return null;
     return { value: rat(num, den), simplest: gcd(num, den) === 1n };
   }
@@ -53,12 +57,7 @@ function parseFraction(input: string): Parsed | null {
   return null;
 }
 
-/**
- * Decide whether a student's free-text answer is correct.
- *
- * Fraction answers must already be in simplest form; equivalent but unreduced
- * answers (e.g. 2/4 for 1/2) are marked wrong.
- */
+/** Decide whether a student's free-text answer is correct. */
 export function isCorrect(
   problem: Problem,
   numberType: NumberType,
@@ -79,7 +78,7 @@ export function isCorrect(
   }
 
   if (!parsed) return false;
-  if (numberType === 'mixed' && !parsed.simplest) return false;
+  if (numberType === 'fraction' && !parsed.simplest) return false;
   return eq(parsed.value, problem.answer);
 }
 
@@ -90,7 +89,7 @@ export function answerPlaceholder(numberType: NumberType): string {
       return 'e.g. -12';
     case 'decimal':
       return 'e.g. 3.75';
-    case 'mixed':
-      return 'e.g. 2 1/3  or  7/3';
+    case 'fraction':
+      return 'e.g. 5/2  or  2 1/2';
   }
 }
