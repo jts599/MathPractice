@@ -1,0 +1,52 @@
+[
+  {
+    "id": "class-6e",
+    "name": "6E",
+    "config": {
+      "category": "decimal",
+      "allowNegatives": false,
+      "operations": ["add", "sub", "mul", "div"],
+      "timeLimit": 60
+    }
+  },
+  {
+    "id": "class-7c",
+    "name": "7C",
+    "config": {
+      "category": "integer",
+      "operations": ["add", "sub"],
+      "timeLimit": 60
+    }
+  },
+  {
+    "id": "class-7d",
+    "name": "7D",
+    "config": {
+      "category": "integer",
+      "operations": ["add", "sub", "mul", "div"],
+      "timeLimit": 60
+    }
+  },
+  {
+    "id": "class-8c",
+    "name": "8C",
+    "config": {
+      "category": "fraction",
+      "allowNegatives": false,
+      "operations": ["add", "sub"],
+      "sameDenominator": true,
+      "timeLimit": 90
+    }
+  },
+  {
+    "id": "class-8e",
+    "name": "8E",
+    "config": {
+      "category": "fraction",
+      "allowNegatives": true,
+      "operations": ["add", "sub", "mul", "div"],
+      "sameDenominator": false,
+      "timeLimit": 60
+    }
+  }
+]

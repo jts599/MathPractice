@@ -236,13 +236,17 @@ function genDecimal(allowNegatives: boolean, op: Operation): Problem {
 /* Fractions & mixed numbers (never improper as an operand)            */
 /* ------------------------------------------------------------------ */
 
-function makeFraction(maxWhole: number, denChoices: readonly number[]): Operand {
-  const den = BigInt(choice(denChoices));
-  const denNumber = Number(den);
-  let num = BigInt(randInt(1, Math.max(1, denNumber - 1)));
+function properNumerator(den: bigint): bigint {
+  const max = Math.max(1, Number(den) - 1);
+  let num = BigInt(randInt(1, max));
   while (gcd(num, den) !== 1n) {
-    num = BigInt(randInt(1, Math.max(1, denNumber - 1)));
+    num = BigInt(randInt(1, max));
   }
+  return num;
+}
+
+function makeFractionWithDen(maxWhole: number, den: bigint): Operand {
+  const num = properNumerator(den);
   const whole = BigInt(randInt(0, maxWhole));
   const value = rat(whole * den + num, den);
   return {
@@ -251,6 +255,10 @@ function makeFraction(maxWhole: number, denChoices: readonly number[]): Operand 
     text: '',
     frac: { whole, num, den, negative: false },
   };
+}
+
+function makeFraction(maxWhole: number, denChoices: readonly number[]): Operand {
+  return makeFractionWithDen(maxWhole, BigInt(choice(denChoices)));
 }
 
 function divisorsOf(n: number): number[] {
@@ -264,11 +272,22 @@ function divisorsOf(n: number): number[] {
 const ADD_SUB_BASES = [2, 3, 4, 5, 6, 8, 10, 12];
 const MUL_DIV_DENOMS = [2, 3, 4, 5, 6];
 
-function genFraction(allowNegatives: boolean, op: Operation): Problem {
+function genFraction(
+  allowNegatives: boolean,
+  op: Operation,
+  sameDenominator: boolean,
+): Problem {
   let a: Operand;
   let b: Operand;
 
-  if (op === 'add' || op === 'sub') {
+  if (sameDenominator) {
+    // Force both operands to share one denominator.
+    const choices =
+      op === 'add' || op === 'sub' ? ADD_SUB_BASES : MUL_DIV_DENOMS;
+    const den = BigInt(choice(choices));
+    a = makeFractionWithDen(3, den);
+    b = makeFractionWithDen(3, den);
+  } else if (op === 'add' || op === 'sub') {
     // Share a common base so the LCM (and the mental arithmetic) stays small.
     const base = choice(ADD_SUB_BASES);
     const divisors = divisorsOf(base);
@@ -292,11 +311,20 @@ function genFraction(allowNegatives: boolean, op: Operation): Problem {
 
 /* ------------------------------------------------------------------ */
 
-export function generateProblem(
-  numberType: NumberType,
-  allowNegatives: boolean,
-  operations: readonly Operation[],
-): Problem {
+export interface GeneratorOptions {
+  numberType: NumberType;
+  allowNegatives: boolean;
+  operations: readonly Operation[];
+  sameDenominator?: boolean;
+}
+
+export function generateProblem(options: GeneratorOptions): Problem {
+  const {
+    numberType,
+    allowNegatives,
+    operations,
+    sameDenominator = false,
+  } = options;
   const op = pickOperation(operations);
   switch (numberType) {
     case 'integer':
@@ -304,7 +332,7 @@ export function generateProblem(
     case 'decimal':
       return genDecimal(allowNegatives, op);
     case 'fraction':
-      return genFraction(allowNegatives, op);
+      return genFraction(allowNegatives, op, sameDenominator);
   }
 }
 

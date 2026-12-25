@@ -1,17 +1,26 @@
 # Math Practice
 
 A client-only, mobile-friendly web app for drilling middle-school arithmetic.
-Students race a **60-second timer** and try to solve as many problems as they
-can. Problems are generated endlessly; a new problem appears only after the
-current one is answered **correctly**.
+Built with **React + Vite** and **Material UI**. Students race a **60-second
+timer** and try to solve as many problems as they can. Problems are generated
+endlessly; a new problem appears only after the current one is answered
+**correctly**.
+
+Settings live behind a gear icon in the top-right app bar (a slide-in drawer).
+The start screen shows the **selected profile** name (or **Custom**), not the raw
+settings.
 
 ## Features
 
 - **Number category** (pick one): **Whole**, **Integer**, **Decimal**, or **Fraction**.
 - **Sign** toggle (Decimal/Fraction only): **Positive only** vs. **Positive &
   negative**. Whole/Integer fix the sign at the top level.
+- **Fractions**: optional **Same denominator** toggle — both fractions in a
+  problem share one denominator.
 - **Operations** (multi-select): `+`, `−`, `×`, and/or `÷` — no "all" option;
   at least one stays selected.
+- **Time limit**: configurable round length (15–300 seconds, 15-second steps),
+  saved as part of the settings and each profile.
 - Decimals use a random 1–3 decimal places; division/multiplication answers are
   constrained to terminate so they can always be typed.
 - Free-text entry. Fraction answers must be in **simplest form**; improper
@@ -25,6 +34,34 @@ current one is answered **correctly**.
 
 All arithmetic is done with exact `BigInt` rationals, so decimals and fractions
 never drift due to floating point.
+
+## Profiles
+
+A *profile* is just a named set of settings. The app supports two kinds:
+
+- **Built-in profiles** — defined in [`src/profiles.json`](src/profiles.json) and
+  shipped with the app. Add an entry to that file to add a built-in profile; any
+  omitted fields fall back to sensible defaults.
+- **User profiles** — created from the drawer via **Save current as profile**,
+  stored in `localStorage`, and can be updated or deleted.
+
+In the drawer, **Load profile** opens a menu of built-in and saved profiles.
+Selecting one applies its settings; any manual tweak switches the selection to
+**Custom**. The start screen shows the selected profile name (or **Custom**).
+
+```json
+{
+  "id": "class-8c",
+  "name": "8C",
+  "config": {
+    "category": "fraction",
+    "allowNegatives": false,
+    "operations": ["add", "sub"],
+    "sameDenominator": true,
+    "timeLimit": 90
+  }
+}
+```
 
 ## Development
 
@@ -50,11 +87,15 @@ and publishes `dist/` to GitHub Pages.
 
 ```
 src/
+  profiles.json          built-in profile definitions
+  theme.ts               MUI dark theme
   lib/rational.ts        exact BigInt rational arithmetic
   lib/generator.ts       problem generation per number type / operation
   lib/answer.ts          answer parsing + simplest-form checking
+  lib/profiles.ts        profile types, built-ins, user-profile storage
   lib/storage.ts         localStorage (best scores, settings)
   components/NumberDisplay.tsx
+  components/SettingsDrawer.tsx
   App.tsx
   index.css
 ```

@@ -5,10 +5,14 @@ export interface GameConfig {
   /** Sign setting; only meaningful for the decimal/fraction categories. */
   allowNegatives: boolean;
   operations: Operation[];
+  /** Force fractions to share a denominator (fraction category only). */
+  sameDenominator: boolean;
+  /** Round length in seconds. */
+  timeLimit: number;
 }
 
-const BEST_KEY = 'mathpractice.best.v2';
-const CONFIG_KEY = 'mathpractice.config.v2';
+const BEST_KEY = 'mathpractice.best.v4';
+const CONFIG_KEY = 'mathpractice.config.v3';
 
 export function configKey(config: GameConfig): string {
   const effectiveSign =
@@ -18,7 +22,9 @@ export function configKey(config: GameConfig): string {
         ? true
         : config.allowNegatives;
   const ops = [...config.operations].sort().join(',');
-  return `${config.category}|${effectiveSign ? 'neg' : 'pos'}|${ops}`;
+  const den =
+    config.category === 'fraction' && config.sameDenominator ? 'same' : 'diff';
+  return `${config.category}|${effectiveSign ? 'neg' : 'pos'}|${den}|${ops}|${config.timeLimit}s`;
 }
 
 export function loadBestScores(): Record<string, number> {
